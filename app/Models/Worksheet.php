@@ -31,4 +31,9 @@ class Worksheet extends Model
     {
         return $this->belongsTo(SchoolClass::class, 'class_id');
     }
+
+    public function classes()
+    {
+        return $this->belongsToMany(SchoolClass::class, 'worksheet_classes', 'worksheet_id', 'class_id');
+    }
 }
