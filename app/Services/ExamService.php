@@ -15,7 +15,7 @@ class ExamService
             $query->where('teacher_id', $filters['teacher_id']);
         }
         if (! empty($filters['class_id'])) {
-            $query->where('class_id', $filters['class_id']);
+            $query->whereHas('classes', fn ($q) => $q->where('classes.id', $filters['class_id']));
         }
         if (! empty($filters['course_id'])) {
             $query->where('course_id', $filters['course_id']);
