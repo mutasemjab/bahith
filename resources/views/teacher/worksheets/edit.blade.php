@@ -52,14 +52,14 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label">الصف الدراسي</label>
-                            <select name="class_id" class="form-control">
-                                <option value="">— اختر الصف —</option>
+                            <select name="class_ids[]" class="form-control" multiple size="5">
                                 @foreach($classes as $class)
-                                    <option value="{{ $class->id }}" {{ old('class_id', $worksheet->class_id) == $class->id ? 'selected' : '' }}>
+                                    <option value="{{ $class->id }}" {{ in_array($class->id, old('class_ids', $worksheet->classes->pluck('id')->all())) ? 'selected' : '' }}>
                                         {{ $class->name }}
                                     </option>
                                 @endforeach
                             </select>
+                            <div style="font-size:.78rem;color:var(--muted);margin-top:4px">اضغط Ctrl/Cmd لاختيار أكثر من صف</div>
                         </div>
                     </div>
                 </div>

@@ -83,7 +83,8 @@ class ExamController extends Controller
             'lesson_id'               => 'nullable|exists:lessons,id',
             'subject_id'              => 'nullable|exists:subjects,id',
             'teacher_id'              => 'nullable|exists:teachers,id',
-            'class_id'                => 'nullable|exists:classes,id',
+            'class_ids'               => 'nullable|array',
+            'class_ids.*'             => 'exists:classes,id',
             'title_ar'                => 'required|string|max:255',
             'title_en'                => 'required|string|max:255',
             'description_ar'          => 'nullable|string',
@@ -99,6 +100,10 @@ class ExamController extends Controller
             'show_result_immediately' => 'boolean',
             'placement_type'          => 'nullable|in:course,unit,lesson',
         ]);
+
+        $classIds = $data['class_ids'] ?? [];
+        unset($data['class_ids']);
+        $data['class_id'] = $classIds[0] ?? null;
 
         $placementType = $request->input('placement_type', 'course');
 
@@ -122,6 +127,7 @@ class ExamController extends Controller
         $data['show_result_immediately'] = $request->boolean('show_result_immediately');
 
         $exam = $this->exams->create($data);
+        $exam->classes()->sync($classIds);
 
         return redirect()->route('admin.exams.show', $exam->id)
             ->with('success', 'Exam created. Now add questions.');
@@ -156,7 +162,8 @@ class ExamController extends Controller
             'lesson_id'               => 'nullable|exists:lessons,id',
             'subject_id'              => 'nullable|exists:subjects,id',
             'teacher_id'              => 'nullable|exists:teachers,id',
-            'class_id'                => 'nullable|exists:classes,id',
+            'class_ids'               => 'nullable|array',
+            'class_ids.*'             => 'exists:classes,id',
             'title_ar'                => 'required|string|max:255',
             'title_en'                => 'required|string|max:255',
             'description_ar'          => 'nullable|string',
@@ -172,6 +179,10 @@ class ExamController extends Controller
             'show_result_immediately' => 'boolean',
             'placement_type'          => 'nullable|in:course,unit,lesson',
         ]);
+
+        $classIds = $data['class_ids'] ?? [];
+        unset($data['class_ids']);
+        $data['class_id'] = $classIds[0] ?? null;
 
         $placementType = $request->input('placement_type', 'course');
 
@@ -193,6 +204,7 @@ class ExamController extends Controller
         $data['show_result_immediately'] = $request->boolean('show_result_immediately');
 
         $this->exams->update($exam, $data);
+        $exam->classes()->sync($classIds);
 
         return redirect()->route('admin.exams.show', $id)
             ->with('success', 'Exam updated successfully.');

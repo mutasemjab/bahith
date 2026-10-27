@@ -77,12 +77,12 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label">الصف الدراسي</label>
-                <select name="class_id" class="form-select">
-                    <option value="">— اختر الصف —</option>
+                <select name="class_ids[]" class="form-select" multiple size="5">
                     @foreach($classes as $class)
-                        <option value="{{ $class->id }}" @selected(old('class_id', $exam->class_id) == $class->id)>{{ $class->name }}</option>
+                        <option value="{{ $class->id }}" @selected(in_array($class->id, old('class_ids', $exam->classes->pluck('id')->all())))>{{ $class->name }}</option>
                     @endforeach
                 </select>
+                <div style="font-size:.78rem;color:var(--muted);margin-top:4px">اضغط Ctrl/Cmd لاختيار أكثر من صف</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label">{{ __('messages.t_duration_minutes') }} <span class="text-danger">*</span></label>

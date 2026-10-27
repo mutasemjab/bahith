@@ -83,7 +83,8 @@ class ExamController extends Controller
         $data = $request->validate([
             'course_id'               => 'nullable|exists:courses,id',
             'subject_id'              => 'nullable|exists:subjects,id',
-            'class_id'                => 'nullable|exists:classes,id',
+            'class_ids'               => 'nullable|array',
+            'class_ids.*'             => 'exists:classes,id',
             'title_ar'                => 'required|string|max:255',
             'title_en'                => 'required|string|max:255',
             'description_ar'          => 'nullable|string',
@@ -99,6 +100,10 @@ class ExamController extends Controller
             'show_result_immediately' => 'boolean',
         ]);
 
+        $classIds = $data['class_ids'] ?? [];
+        unset($data['class_ids']);
+        $data['class_id'] = $classIds[0] ?? null;
+
         if (! empty($data['course_id'])) {
             $course = Course::findOrFail($data['course_id']);
             abort_if($course->teacher_id !== $this->teacher()->id, 403);
@@ -108,8 +113,8 @@ class ExamController extends Controller
             abort_unless($this->teacherHasSubject($data['subject_id']), 403);
         }
 
-        if (! empty($data['class_id'])) {
-            abort_unless($this->teacherHasClass($data['class_id']), 403);
+        foreach ($classIds as $cid) {
+            abort_unless($this->teacherHasClass($cid), 403);
         }
 
         $data['teacher_id']              = $this->teacher()->id;
@@ -119,6 +124,7 @@ class ExamController extends Controller
         $data['show_result_immediately'] = $request->boolean('show_result_immediately');
 
         $exam = $this->exams->create($data);
+        $exam->classes()->sync($classIds);
 
         return redirect()->route('teacher.exams.show', $exam->id)
             ->with('success', 'Exam created. Add questions below.');
@@ -155,7 +161,8 @@ class ExamController extends Controller
         $data = $request->validate([
             'course_id'               => 'nullable|exists:courses,id',
             'subject_id'              => 'nullable|exists:subjects,id',
-            'class_id'                => 'nullable|exists:classes,id',
+            'class_ids'               => 'nullable|array',
+            'class_ids.*'             => 'exists:classes,id',
             'title_ar'                => 'required|string|max:255',
             'title_en'                => 'required|string|max:255',
             'description_ar'          => 'nullable|string',
@@ -171,12 +178,16 @@ class ExamController extends Controller
             'show_result_immediately' => 'boolean',
         ]);
 
+        $classIds = $data['class_ids'] ?? [];
+        unset($data['class_ids']);
+        $data['class_id'] = $classIds[0] ?? null;
+
         if (! empty($data['subject_id'])) {
             abort_unless($this->teacherHasSubject($data['subject_id']), 403);
         }
 
-        if (! empty($data['class_id'])) {
-            abort_unless($this->teacherHasClass($data['class_id']), 403);
+        foreach ($classIds as $cid) {
+            abort_unless($this->teacherHasClass($cid), 403);
         }
 
         $data['is_published']            = $request->boolean('is_published');
@@ -185,6 +196,7 @@ class ExamController extends Controller
         $data['show_result_immediately'] = $request->boolean('show_result_immediately');
 
         $this->exams->update($exam, $data);
+        $exam->classes()->sync($classIds);
 
         return redirect()->route('teacher.exams.show', $id)
             ->with('success', 'Exam updated.');

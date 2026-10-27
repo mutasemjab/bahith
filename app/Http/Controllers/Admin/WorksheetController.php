@@ -18,10 +18,34 @@ class WorksheetController extends Controller
         $this->middleware($this->perm('worksheet-delete'))->only(['destroy']);
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $worksheets = Worksheet::with('subject')->latest()->paginate(20);
-        return view('admin.worksheets.index', compact('worksheets'));
+        $query = Worksheet::with(['subject', 'schoolClass'])->latest();
+
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(fn($q) => $q->where('title_ar', 'like', "%{$s}%")
+                                      ->orWhere('title_en', 'like', "%{$s}%"));
+        }
+        if ($request->filled('subject_id')) {
+            $query->where('subject_id', $request->subject_id);
+        }
+        if ($request->filled('class_id')) {
+            $query->where('class_id', $request->class_id);
+        }
+        if ($request->filled('year')) {
+            $query->where('year', $request->year);
+        }
+        if ($request->filled('status') && $request->status !== '') {
+            $query->where('status', $request->status);
+        }
+
+        $worksheets = $query->paginate(20)->withQueryString();
+        $subjects   = $this->subjectsWithPath();
+        $classes    = SchoolClass::where('is_active', true)->orderBy('name')->get();
+        $years      = Worksheet::whereNotNull('year')->distinct()->orderBy('year', 'desc')->pluck('year');
+
+        return view('admin.worksheets.index', compact('worksheets', 'subjects', 'classes', 'years'));
     }
 
     public function create()
@@ -34,25 +58,27 @@ class WorksheetController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'subject_id' => 'nullable|exists:subjects,id',
-            'class_id'   => 'nullable|exists:classes,id',
-            'title_ar'   => 'required|string|max:255',
-            'title_en'   => 'nullable|string|max:255',
-            'tag_ar'     => 'nullable|string|max:255',
-            'tag_en'     => 'nullable|string|max:255',
-            'year'       => 'nullable|integer|min:1900|max:2100',
-            'pages'      => 'nullable|integer|min:0',
-            'file_size'  => 'nullable|numeric',
-            'sort_order' => 'nullable|integer',
-            'status'     => 'required|boolean',
-            'pdf_file'   => 'required|mimes:pdf|max:20480',
+            'subject_id'   => 'nullable|exists:subjects,id',
+            'class_ids'    => 'nullable|array',
+            'class_ids.*'  => 'exists:classes,id',
+            'title_ar'     => 'required|string|max:255',
+            'title_en'     => 'nullable|string|max:255',
+            'tag_ar'       => 'nullable|string|max:255',
+            'tag_en'       => 'nullable|string|max:255',
+            'year'         => 'nullable|integer|min:1900|max:2100',
+            'pages'        => 'nullable|integer|min:0',
+            'file_size'    => 'nullable|numeric',
+            'sort_order'   => 'nullable|integer',
+            'status'       => 'required|boolean',
+            'pdf_file'     => 'required|mimes:pdf|max:20480',
         ]);
 
+        $classIds = $request->input('class_ids', []);
         $pdf = uploadImage('assets/uploads/worksheets', $request->file('pdf_file'));
 
-        Worksheet::create([
+        $worksheet = Worksheet::create([
             'subject_id' => $request->subject_id,
-            'class_id'   => $request->class_id,
+            'class_id'   => $classIds[0] ?? null,
             'title_ar'   => $request->title_ar,
             'title_en'   => $request->title_en ?: $request->title_ar,
             'tag_ar'     => $request->tag_ar,
@@ -64,6 +90,8 @@ class WorksheetController extends Controller
             'pdf_file'   => $pdf,
             'status'     => $request->status,
         ]);
+
+        $worksheet->classes()->sync($classIds);
 
         return redirect()->route('admin.worksheets.index')->with('success', __('messages.created_successfully'));
     }
@@ -78,19 +106,22 @@ class WorksheetController extends Controller
     public function update(Request $request, Worksheet $worksheet)
     {
         $request->validate([
-            'subject_id' => 'nullable|exists:subjects,id',
-            'class_id'   => 'nullable|exists:classes,id',
-            'title_ar'   => 'required|string|max:255',
-            'title_en'   => 'nullable|string|max:255',
-            'tag_ar'     => 'nullable|string|max:255',
-            'tag_en'     => 'nullable|string|max:255',
-            'year'       => 'nullable|integer|min:1900|max:2100',
-            'pages'      => 'nullable|integer|min:0',
-            'file_size'  => 'nullable|numeric',
-            'sort_order' => 'nullable|integer',
-            'status'     => 'required|boolean',
-            'pdf_file'   => 'nullable|mimes:pdf|max:20480',
+            'subject_id'  => 'nullable|exists:subjects,id',
+            'class_ids'   => 'nullable|array',
+            'class_ids.*' => 'exists:classes,id',
+            'title_ar'    => 'required|string|max:255',
+            'title_en'    => 'nullable|string|max:255',
+            'tag_ar'      => 'nullable|string|max:255',
+            'tag_en'      => 'nullable|string|max:255',
+            'year'        => 'nullable|integer|min:1900|max:2100',
+            'pages'       => 'nullable|integer|min:0',
+            'file_size'   => 'nullable|numeric',
+            'sort_order'  => 'nullable|integer',
+            'status'      => 'required|boolean',
+            'pdf_file'    => 'nullable|mimes:pdf|max:20480',
         ]);
+
+        $classIds = $request->input('class_ids', []);
 
         if ($request->hasFile('pdf_file')) {
             $worksheet->pdf_file = uploadImage('assets/uploads/worksheets', $request->file('pdf_file'));
@@ -98,7 +129,7 @@ class WorksheetController extends Controller
 
         $worksheet->update([
             'subject_id' => $request->subject_id,
-            'class_id'   => $request->class_id,
+            'class_id'   => $classIds[0] ?? null,
             'title_ar'   => $request->title_ar,
             'title_en'   => $request->title_en ?: $request->title_ar,
             'tag_ar'     => $request->tag_ar,
@@ -109,6 +140,8 @@ class WorksheetController extends Controller
             'sort_order' => $request->sort_order ?? 0,
             'status'     => $request->status,
         ]);
+
+        $worksheet->classes()->sync($classIds);
 
         return redirect()->route('admin.worksheets.index')->with('success', __('messages.updated_successfully'));
     }
