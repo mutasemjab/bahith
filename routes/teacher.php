@@ -4,6 +4,7 @@ use App\Http\Controllers\Teacher\CourseController;
 use App\Http\Controllers\Teacher\DashboardController;
 use App\Http\Controllers\Teacher\StudentsController;
 use App\Http\Controllers\Teacher\EducationalNoteController;
+use App\Http\Controllers\Teacher\GameLinkController;
 use App\Http\Controllers\Teacher\ExamController;
 use App\Http\Controllers\Teacher\PreviousYearExamController;
 use App\Http\Controllers\Teacher\QuestionBankController;
@@ -72,6 +73,9 @@ Route::group([
 
         // ── Educational Notes ─────────────────────────────────────────
         Route::resource('educational-notes', EducationalNoteController::class, ['as' => 'teacher']);
+
+        // ── Game Links ────────────────────────────────────────────────
+        Route::resource('game-links', GameLinkController::class, ['as' => 'teacher']);
 
         // ── Weekly Planners ───────────────────────────────────────────
         Route::resource('weekly-planners', WeeklyPlannerController::class, ['as' => 'teacher']);

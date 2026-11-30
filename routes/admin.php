@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\GameLinkController;
 use App\Http\Controllers\Admin\WeeklyPlannerController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\CardController;
@@ -78,6 +79,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => ['lo
 
         // ── Educational Notes ───────────────────────────────────────────────
         Route::resource('educational-notes', EducationalNoteController::class, ['as' => 'admin']);
+
+        // ── Game Links ──────────────────────────────────────────────────────
+        Route::resource('game-links', GameLinkController::class, ['as' => 'admin']);
 
         // ── Teachers ──────────────────────────────────────────────────
         Route::get('teachers/export',  [TeacherController::class, 'export'])->name('admin.teachers.export');

@@ -80,6 +80,13 @@
                     <span>{{ __('messages.worksheets') }}</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a href="{{ route('teacher.game-links.index') }}"
+                   class="nav-link {{ request()->routeIs('teacher.game-links.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-controller"></i>
+                    <span>روابط الألعاب</span>
+                </a>
+            </li>
         </ul>
 
         <div class="nav-label">{{ __('messages.educational_notes') }}</div>

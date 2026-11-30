@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Student\AnnouncementController;
+use App\Http\Controllers\Api\Student\GameLinkController;
 use App\Http\Controllers\Api\Student\ApplePurchaseController;
 use App\Http\Controllers\Api\Student\ConductController;
 use App\Http\Controllers\Api\Student\AppSettingController;
@@ -143,6 +144,10 @@ Route::prefix('v1/student')->middleware('api.locale')->group(function () {
 
         // Exam schedule image (جدول الامتحانات) — for the logged-in student's class
         Route::get('exam-schedule', [ExamScheduleController::class, 'index']);
+
+        // Game links (روابط الألعاب — filtered by student's class, open in WebView)
+        Route::get('game-links',      [GameLinkController::class, 'index']);
+        Route::get('game-links/{id}', [GameLinkController::class, 'show']);
 
         // Announcements (الإعلانات — filtered by student's class or global)
         Route::get('announcements',      [AnnouncementController::class, 'index']);

@@ -158,6 +158,17 @@
             </li>
             @endif
 
+            {{-- Game Links --}}
+            @if($u?->can('game-link-table'))
+            <li class="nav-item">
+                <a href="{{ route('admin.game-links.index') }}"
+                   class="nav-link {{ request()->routeIs('admin.game-links.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-controller"></i>
+                    <span>روابط الألعاب</span>
+                </a>
+            </li>
+            @endif
+
             {{-- PDF Files --}}
             @if($u?->canAny(['question-bank-table','previous-exam-table','worksheet-table']))
             <li class="nav-item">
