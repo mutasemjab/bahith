@@ -30,7 +30,7 @@ class WorksheetController extends Controller
             $query->where('subject_id', $request->subject_id);
         }
         if ($request->filled('class_id')) {
-            $query->where('class_id', $request->class_id);
+            $query->whereHas('classes', fn ($q) => $q->where('classes.id', $request->class_id));
         }
         if ($request->filled('year')) {
             $query->where('year', $request->year);

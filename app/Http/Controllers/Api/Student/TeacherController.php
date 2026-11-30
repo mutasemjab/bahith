@@ -56,7 +56,7 @@ class TeacherController extends Controller
         $courses = Course::with(['subject', 'category'])
             ->published()
             ->where('teacher_id', $id)
-            ->when($request->user('sanctum')?->class_id, fn ($q, $classId) => $q->where('class_id', $classId))
+            ->when($request->user('sanctum')?->class_id, fn ($q, $classId) => $q->whereHas('classes', fn ($cq) => $cq->where('classes.id', $classId)))
             ->latest()
             ->get()
             ->map(fn ($c) => [
