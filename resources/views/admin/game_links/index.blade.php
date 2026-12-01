@@ -2,6 +2,7 @@
 @section('title', 'روابط الألعاب الإلكترونية')
 
 @section('content')
+@php $u = auth('admin')->user(); @endphp
 
 <div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
     <div>
