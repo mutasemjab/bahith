@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
 use Illuminate\Database\Eloquent\Model;
 
 class Worksheet extends Model
 {
+    use FiltersBySemester;
+
     protected $fillable = [
         'teacher_id', 'subject_id', 'class_id', 'title_ar', 'title_en',
         'tag_ar', 'tag_en',

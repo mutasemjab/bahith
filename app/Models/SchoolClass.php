@@ -44,11 +44,11 @@ class SchoolClass extends Model
 
     public function classSchedule()
     {
-        return $this->hasOne(ClassSchedule::class, 'class_id');
+        return $this->hasOne(ClassSchedule::class, 'class_id')->latest();
     }
 
     public function examSchedule()
     {
-        return $this->hasOne(ExamSchedule::class, 'class_id');
+        return $this->hasOne(ExamSchedule::class, 'class_id')->latest();
     }
 }

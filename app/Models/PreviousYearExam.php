@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class PreviousYearExam extends Model
 {
+    use FiltersBySemester;
     use HasFactory;
     
     protected $fillable = [

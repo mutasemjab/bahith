@@ -2,12 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
+use App\Models\Concerns\FiltersBySemesterParent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Exam extends Model
 {
+    use FiltersBySemester;
+    use FiltersBySemesterParent;
     use SoftDeletes;
+
+    protected $semesterParent = 'course';
+
+    protected $semesterParentIsOptional = true;
 
     protected $fillable = [
         'course_id', 'unit_id', 'lesson_id', 'subject_id', 'teacher_id', 'class_id',

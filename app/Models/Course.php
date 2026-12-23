@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Course extends Model
 {
+    use FiltersBySemester;
     use SoftDeletes;
 
     protected $fillable = [

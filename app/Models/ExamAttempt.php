@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemesterParent;
 use Illuminate\Database\Eloquent\Model;
 
 class ExamAttempt extends Model
 {
+    use FiltersBySemesterParent;
+
+    protected $semesterParent = 'exam';
+
     protected $fillable = [
         'exam_id', 'student_id',
         'score', 'total_marks', 'percentage',

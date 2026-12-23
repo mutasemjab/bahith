@@ -21,7 +21,7 @@ class ExamScheduleController extends Controller
             return $this->success(null, 'لا يوجد صف محدد لهذا الطالب');
         }
 
-        $schedule = ExamSchedule::where('class_id', $student->class_id)->first();
+        $schedule = ExamSchedule::where('class_id', $student->class_id)->latest()->first();
 
         if (! $schedule) {
             return $this->success(null, 'لم يتم رفع جدول الامتحانات لهذا الصف بعد');

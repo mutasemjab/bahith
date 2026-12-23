@@ -23,9 +23,11 @@ return new class extends Migration
         // so ownership checks that already relied on course->teacher_id keep working.
         DB::statement('
             UPDATE exams
-            JOIN courses ON courses.id = exams.course_id
-            SET exams.teacher_id = courses.teacher_id
-            WHERE exams.course_id IS NOT NULL AND courses.teacher_id IS NOT NULL
+            SET teacher_id = (SELECT teacher_id FROM courses WHERE courses.id = exams.course_id)
+            WHERE EXISTS (
+                SELECT 1 FROM courses
+                WHERE courses.id = exams.course_id AND courses.teacher_id IS NOT NULL
+            )
         ');
     }
 

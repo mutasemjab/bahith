@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
 use Illuminate\Database\Eloquent\Model;
 
 class WeeklyPlanner extends Model
 {
+    use FiltersBySemester;
+
     protected $fillable = ['teacher_id', 'class_id', 'title', 'image', 'image_ar', 'image_en', 'start_date', 'end_date', 'is_active'];
 
     public function teacher()

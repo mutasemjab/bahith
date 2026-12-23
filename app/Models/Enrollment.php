@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemesterParent;
 use Illuminate\Database\Eloquent\Model;
 
 class Enrollment extends Model
 {
+    use FiltersBySemesterParent;
+
+    protected $semesterParent = 'course';
+
     protected $fillable = [
         'student_id', 'course_id',
         'progress_percentage', 'enrolled_at', 'completed_at',

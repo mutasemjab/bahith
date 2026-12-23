@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemesterParent;
 use Illuminate\Database\Eloquent\Model;
 
 class LessonProgress extends Model
 {
+    use FiltersBySemesterParent;
+
+    protected $semesterParent = 'lesson';
+
     protected $table = 'lesson_progress';
 
     protected $fillable = [

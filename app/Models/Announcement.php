@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
 use Illuminate\Database\Eloquent\Model;
 
 class Announcement extends Model
 {
+    use FiltersBySemester;
+
     protected $fillable = [
         'title', 'body', 'image', 'class_id', 'is_active', 'published_at',
     ];

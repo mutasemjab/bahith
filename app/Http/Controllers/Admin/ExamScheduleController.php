@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamSchedule;
 use App\Models\SchoolClass;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ExamScheduleController extends Controller
 {
@@ -36,7 +37,11 @@ class ExamScheduleController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'class_id' => 'required|exists:classes,id|unique:exam_schedules,class_id',
+            'class_id' => [
+                'required', 'exists:classes,id',
+                Rule::unique('exam_schedules', 'class_id')
+                    ->where(fn ($query) => $query->where('created_at', '>=', config('semester.starts_at'))),
+            ],
             'image'    => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
@@ -65,7 +70,11 @@ class ExamScheduleController extends Controller
     public function update(Request $request, ExamSchedule $examSchedule)
     {
         $request->validate([
-            'class_id' => 'required|exists:classes,id|unique:exam_schedules,class_id,' . $examSchedule->id,
+            'class_id' => [
+                'required', 'exists:classes,id',
+                Rule::unique('exam_schedules', 'class_id')->ignore($examSchedule->id)
+                    ->where(fn ($query) => $query->where('created_at', '>=', config('semester.starts_at'))),
+            ],
             'image'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 

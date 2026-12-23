@@ -21,7 +21,7 @@ class ClassScheduleController extends Controller
             return $this->success(null, 'لا يوجد صف محدد لهذا الطالب');
         }
 
-        $schedule = ClassSchedule::where('class_id', $student->class_id)->first();
+        $schedule = ClassSchedule::where('class_id', $student->class_id)->latest()->first();
 
         if (! $schedule) {
             return $this->success(null, 'لم يتم رفع جدول الحصص لهذا الصف بعد');

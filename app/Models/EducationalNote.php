@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
 use Illuminate\Database\Eloquent\Model;
 
 class EducationalNote extends Model
 {
+    use FiltersBySemester;
+
     protected $fillable = [
         'teacher_id', 'class_id',
         'type', 'title', 'description', 'attachment', 'images', 'date',

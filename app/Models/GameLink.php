@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersBySemester;
 use Illuminate\Database\Eloquent\Model;
 
 class GameLink extends Model
 {
+    use FiltersBySemester;
+
     protected $fillable = [
         'teacher_id', 'subject_id', 'class_id',
         'title_ar', 'title_en', 'url',
