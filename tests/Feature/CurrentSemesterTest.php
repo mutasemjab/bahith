@@ -168,6 +168,36 @@ class CurrentSemesterTest extends TestCase
         $this->get(route('courses.show', $oldCourse->id))->assertNotFound();
     }
 
+    /** @dataProvider contentTypes */
+    public function test_exempt_classes_keep_old_content_visible(string $model): void
+    {
+        $otherClass = SchoolClass::create(['name' => 'Other class']);
+        $old = $this->content($model, '2026-12-19 23:59:59');
+        $otherOld = $this->content($model, '2026-12-19 23:59:59', ['class_id' => $otherClass->id]);
+        if (method_exists($otherOld, 'classes')) {
+            $otherOld->classes()->sync([$otherClass->id]);
+            // Exempt only through the pivot, with a non-exempt main class.
+            $pivotOnly = $this->content($model, '2026-12-19 23:59:59', ['class_id' => $otherClass->id]);
+        }
+
+        config(['semester.exempt_class_ids' => [$this->schoolClass->id]]);
+        $expected = isset($pivotOnly) ? [$old->id, $pivotOnly->id] : [$old->id];
+        $this->assertSame($expected, $model::orderBy('id')->pluck('id')->all());
+        $this->assertNull($model::find($otherOld->id));
+    }
+
+    public function test_dependent_content_follows_an_exempt_course(): void
+    {
+        $oldCourse = $this->content(Course::class, '2026-12-19 23:59:59');
+        $oldExam = $this->content(Exam::class, '2026-12-19 23:59:59');
+        $records = $this->dependentContent($oldCourse, $oldExam);
+
+        config(['semester.exempt_class_ids' => [$this->schoolClass->id]]);
+        foreach ($records as $key => $record) {
+            $this->assertNotNull($record::find($record->id), $key);
+        }
+    }
+
     public static function scheduleTypes(): array
     {
         return [
