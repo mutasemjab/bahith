@@ -57,9 +57,7 @@ class ExamController extends Controller
 
     public function getCourseStructure(int $id): JsonResponse
     {
-        $course = Course::with(['units' => fn ($q) => $q->orderBy('order_index'),
-                                'units.lessons' => fn ($q) => $q->orderBy('order_index')])
-            ->findOrFail($id);
+        $course = Course::with('units.lessons')->findOrFail($id);
 
         $units = $course->units->map(fn ($unit) => [
             'id'       => $unit->id,

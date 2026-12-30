@@ -43,7 +43,7 @@ class Unit extends Model
 
     public function lessons()
     {
-        return $this->hasMany(Lesson::class)->orderBy('order_index');
+        return $this->hasMany(Lesson::class)->orderBy('order_index')->orderBy('id');
     }
 
     public function materials()

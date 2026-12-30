@@ -84,12 +84,14 @@ class Course extends Model
 
     public function units()
     {
-        return $this->hasMany(Unit::class)->orderBy('order_index');
+        return $this->hasMany(Unit::class)->orderBy('order_index')->orderBy('id');
     }
 
     public function lessons()
     {
-        return $this->hasManyThrough(Lesson::class, Unit::class);
+        return $this->hasManyThrough(Lesson::class, Unit::class)
+            ->orderBy('units.order_index')->orderBy('units.id')
+            ->orderBy('lessons.order_index')->orderBy('lessons.id');
     }
 
     public function exams()
@@ -145,18 +147,15 @@ class Course extends Model
             return collect();
         }
 
-        $ordered = Lesson::query()
-            ->whereHas('unit', fn ($q) => $q->where('course_id', $this->id)->where('is_published', true))
-            ->where('is_published', true)
-            ->with('unit:id,order_index')
-            ->get(['id', 'unit_id', 'order_index'])
-            ->sort(fn ($a, $b) => [$a->unit->order_index, $a->order_index] <=> [$b->unit->order_index, $b->order_index])
-            ->values();
+        $orderedIds = $this->lessons()
+            ->where('units.is_published', true)
+            ->where('lessons.is_published', true)
+            ->pluck('lessons.id');
 
         $completedIds = $studentId
             ? LessonProgress::where('student_id', $studentId)
                 ->where('is_completed', true)
-                ->whereIn('lesson_id', $ordered->pluck('id'))
+                ->whereIn('lesson_id', $orderedIds)
                 ->pluck('lesson_id')
                 ->all()
             : [];
@@ -164,11 +163,11 @@ class Course extends Model
         $locked = collect();
         $allPreviousCompleted = true;
 
-        foreach ($ordered as $lesson) {
+        foreach ($orderedIds as $lessonId) {
             if (! $allPreviousCompleted) {
-                $locked->push($lesson->id);
+                $locked->push($lessonId);
             }
-            if (! in_array($lesson->id, $completedIds, true)) {
+            if (! in_array($lessonId, $completedIds, true)) {
                 $allPreviousCompleted = false;
             }
         }

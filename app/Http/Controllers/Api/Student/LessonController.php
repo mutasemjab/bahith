@@ -30,8 +30,7 @@ class LessonController extends Controller
 
         $units = $course->units()
             ->where('is_published', true)
-            ->orderBy('order_index')
-            ->with(['lessons' => fn ($q) => $q->where('is_published', true)->orderBy('order_index'),
+            ->with(['lessons' => fn ($q) => $q->where('is_published', true),
                     'exams'   => fn ($q) => $q->where('is_published', true)])
             ->get();
 

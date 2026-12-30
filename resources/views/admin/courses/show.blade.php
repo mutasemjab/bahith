@@ -3,6 +3,12 @@
 
 @section('content')
 
+@php
+    $multipleUnits = $course->units->count() > 1;
+    $canReorder = auth('admin')->user()->can('course-content-edit')
+        && ($multipleUnits || $course->units->contains(fn ($unit) => $unit->lessons->count() > 1));
+@endphp
+
 <div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
     <div>
         <h1 class="page-title">{{ $course->title_en ?: $course->title_ar }}</h1>
@@ -36,28 +42,62 @@
 
     {{-- ── TAB: Content ────────────────────────────────────────────── --}}
     <div class="tab-pane fade show active" id="tab-content">
+        @if($canReorder)
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <small class="text-muted">
+                    <i class="bi bi-grip-vertical" aria-hidden="true"></i> {{ __('messages.order_hint') }}
+                </small>
+                @if($multipleUnits)
+                    <button type="button" class="btn-outline-sm" id="toggle-unit-details"
+                            aria-controls="course-units" aria-expanded="true">
+                        <span><i class="bi bi-chevron-contract"></i> {{ __('messages.collapse_units') }}</span>
+                        <span hidden><i class="bi bi-chevron-expand"></i> {{ __('messages.expand_units') }}</span>
+                    </button>
+                @endif
+            </div>
+            <div id="content-order-status" role="status" aria-live="polite" hidden
+                 data-saving="{{ __('messages.order_saving') }}" data-saved="{{ __('messages.order_saved') }}"
+                 data-error="{{ __('messages.order_failed') }}" data-conflict="{{ __('messages.order_conflict') }}"></div>
+        @endif
+        <div id="course-units" @if($canReorder) data-save-url="{{ route('admin.courses.content.reorder', $course->id) }}" @endif>
         @forelse($course->units as $unit)
-        <div class="panel-card mb-3">
+        <div class="panel-card mb-3 course-unit" data-id="{{ $unit->id }}">
             <div class="panel-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="bi bi-collection" style="color:var(--primary)"></i>
-                    <strong>{{ __('messages.unit_label') }} {{ $loop->iteration }}: {{ $unit->title_en ?: $unit->title_ar }}</strong>
-                    <span class="pill pill-neutral">{{ $unit->lessons->count() }} {{ __('messages.lessons_suffix') }}</span>
+                <div class="d-flex align-items-center gap-2" style="flex:1;min-width:0">
+                    @if($canReorder && $multipleUnits)
+                        <button class="order-handle unit-handle" type="button"
+                                aria-label="{{ __('messages.move_unit', ['title' => $unit->title]) }}"
+                                aria-keyshortcuts="ArrowUp ArrowDown" title="{{ __('messages.order_handle') }}">
+                            <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+                        </button>
+                    @endif
+                    <i class="bi bi-collection d-none d-sm-inline" style="color:var(--primary)"></i>
+                    <strong>{{ __('messages.unit_label') }} <span data-position>{{ $loop->iteration }}</span>: {{ $unit->title_en ?: $unit->title_ar }}</strong>
+                    <span class="pill pill-neutral text-nowrap">{{ $unit->lessons->count() }} {{ __('messages.lessons_suffix') }}</span>
                 </div>
                 <form action="{{ route('admin.courses.units.destroy', $unit->id) }}" method="POST"
                       onsubmit="return confirm('{{ __('messages.delete_unit_confirm') }}')">
                     @csrf @method('DELETE')
-                    <button class="btn-outline-sm" style="padding:4px 8px;color:#dc2626;border-color:#fecaca">
-                        <i class="bi bi-trash"></i> {{ __('messages.delete_unit') }}
+                    <button class="btn-outline-sm" aria-label="{{ __('messages.delete_unit') }}" style="padding:4px 8px;color:#dc2626;border-color:#fecaca">
+                        <i class="bi bi-trash"></i> <span class="d-none d-sm-inline">{{ __('messages.delete_unit') }}</span>
                     </button>
                 </form>
             </div>
             <div class="panel-card-body">
 
                 {{-- Lessons list --}}
+                <div class="course-lessons" data-unit-id="{{ $unit->id }}">
                 @forelse($unit->lessons as $lesson)
-                <div class="mb-2">
-                    <div class="d-flex align-items-center gap-2 p-2" style="background:var(--bg-soft);border-radius:8px">
+                <div class="mb-2 course-lesson" data-id="{{ $lesson->id }}">
+                    <div class="d-flex align-items-center gap-2 p-2" style="background:var(--bg-soft, #f8fafc);border-radius:8px">
+                        @if($canReorder && $loop->count > 1)
+                            <button class="order-handle lesson-handle" type="button"
+                                    aria-label="{{ __('messages.move_lesson', ['title' => $lesson->title]) }}"
+                                    aria-keyshortcuts="ArrowUp ArrowDown" title="{{ __('messages.order_handle') }}">
+                                <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+                            </button>
+                        @endif
+                        <small class="text-muted" data-position>{{ $loop->iteration }}</small>
                         @if($lesson->lesson_type === 'pdf')
                             <i class="bi bi-file-earmark-pdf-fill" style="color:#dc2626;flex-shrink:0"></i>
                         @else
@@ -76,7 +116,12 @@
                                 @if($lesson->lesson_type === 'pdf' && $lesson->file_path)
                                     <a href="{{ asset('assets/uploads/lessons/'.$lesson->file_path) }}" target="_blank" style="font-size:.7rem;color:#dc2626"><i class="bi bi-download"></i> PDF</a>
                                 @elseif($lesson->video_url)
-                                    <a href="{{ $lesson->video_url }}" target="_blank" style="font-size:.7rem;color:var(--primary)"><i class="bi bi-play-btn"></i> {{ mb_strlen($lesson->video_url) > 40 ? mb_substr($lesson->video_url, 0, 40).'…' : $lesson->video_url }}</a>
+                                    <a href="{{ $lesson->video_url }}" target="_blank" title="{{ $lesson->video_url }}"
+                                       class="text-truncate mw-100" style="font-size:.7rem;color:var(--primary)">
+                                        <i class="bi bi-play-btn"></i>
+                                        <span class="d-sm-none">{{ __('messages.open_lesson_video') }}</span>
+                                        <bdi class="d-none d-sm-inline">{{ \Illuminate\Support\Str::limit($lesson->video_url, 40, '…') }}</bdi>
+                                    </a>
                                 @endif
                             </div>
                         </div>
@@ -184,6 +229,7 @@
                 @empty
                 <p style="color:var(--muted);font-size:.83rem">{{ __('messages.no_lessons_yet') }}</p>
                 @endforelse
+                </div>
 
                 {{-- Add lesson --}}
                 <button class="btn-outline-sm mt-2" type="button"
@@ -261,6 +307,7 @@
             </div>
         </div>
         @endforelse
+        </div>
     </div>
 
     {{-- ── TAB: Overview ───────────────────────────────────────────── --}}
@@ -358,7 +405,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">{{ __('messages.order_index') }}</label>
-                            <input type="number" name="order_index" value="{{ old('order_index', $course->units->count() + 1) }}" min="0" class="form-control">
+                            <input type="number" name="order_index" value="{{ old('order_index') }}" placeholder="{{ __('messages.order_append') }}" min="0" class="form-control">
                         </div>
                         <div class="col-12">
                             <button type="submit" class="btn-primary-sm">
@@ -374,6 +421,15 @@
     </div>
 
 </div>
+@if($canReorder)
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('assets/admin/css/course-order.css') }}">
+    @endpush
+    @push('scripts')
+        <script src="{{ asset('assets/admin/js/vendor/sortablejs/Sortable.min.js') }}"></script>
+        <script src="{{ asset('assets/admin/js/course-order.js') }}"></script>
+    @endpush
+@endif
 @push('scripts')
 <script>
 function toggleLessonType(unitId) {

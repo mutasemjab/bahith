@@ -48,7 +48,7 @@
 
     {{-- ── TAB: Content ────────────────────────────────────────────── --}}
     <div class="tab-pane fade {{ $hasErrors ? '' : 'show active' }}" id="tab-content">
-        @forelse($course->units->sortBy('order_index') as $unit)
+        @forelse($course->units as $unit)
         <div class="panel-card mb-3">
             <div class="panel-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div class="d-flex align-items-center gap-2">
@@ -67,7 +67,7 @@
             <div class="panel-card-body">
 
                 {{-- Lessons list --}}
-                @forelse($unit->lessons->sortBy('order_index') as $lesson)
+                @forelse($unit->lessons as $lesson)
                 <div class="mb-2">
                     <div class="d-flex align-items-center gap-2 p-2" style="background:var(--bg-soft);border-radius:8px">
                         @if($lesson->lesson_type === 'pdf')

@@ -145,6 +145,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => ['lo
         Route::delete('enrollments/{enrollment}', [EnrollmentController::class, 'destroy'])->name('admin.enrollments.destroy');
 
         // ── Course Content (Units / Lessons / Materials) ──────────────
+        Route::put('courses/{id}/content-order', [CourseContentController::class, 'reorder'])->name('admin.courses.content.reorder');
         Route::post('courses/{id}/units',     [CourseContentController::class, 'storeUnit'])->name('admin.courses.units.store');
         Route::delete('units/{id}',           [CourseContentController::class, 'destroyUnit'])->name('admin.courses.units.destroy');
         Route::post('units/{id}/lessons',     [CourseContentController::class, 'storeLesson'])->name('admin.courses.lessons.store');

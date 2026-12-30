@@ -290,8 +290,7 @@ class HomeController extends Controller
     {
         $course = Course::with([
                 'teacher', 'category',
-                'units' => fn ($q) => $q->orderBy('order_index'),
-                'units.lessons' => fn ($q) => $q->orderBy('order_index'),
+                'units.lessons',
                 'exams' => fn ($q) => $q->where('is_published', true),
             ])
             ->where('id', $id)
