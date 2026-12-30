@@ -10,6 +10,18 @@ class CurrentSemesterScope implements Scope
 {
     public function apply(Builder $builder, Model $model): void
     {
-        $builder->where($model->getQualifiedCreatedAtColumn(), '>=', config('semester.starts_at'));
+        $exempt = config('semester.exempt_class_ids', []);
+
+        $builder->where(function (Builder $query) use ($model, $exempt) {
+            $query->where($model->getQualifiedCreatedAtColumn(), '>=', config('semester.starts_at'));
+
+            if ($exempt) {
+                $query->orWhereIn($model->qualifyColumn('class_id'), $exempt);
+                // Multi-class content also lists its classes in a pivot table.
+                if (method_exists($model, 'classes')) {
+                    $query->orWhereHas('classes', fn (Builder $q) => $q->whereIn('classes.id', $exempt));
+                }
+            }
+        });
     }
 }
