@@ -8,8 +8,8 @@ use App\Models\Lesson;
 use App\Models\Material;
 use App\Models\Unit;
 use App\Services\ContentNotificationService;
+use App\Services\CourseService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class CourseContentController extends Controller
 {
@@ -17,40 +17,7 @@ class CourseContentController extends Controller
     {
         abort_unless(auth()->guard('admin')->user()?->can('course-content-edit'), 403);
 
-        $data = $request->validate([
-            'unit_id'        => 'sometimes|required|integer|min:1',
-            'previous_order' => 'required|string',
-            'ids'            => 'required|array|min:2|max:65535',
-            'ids.*'          => 'required|integer|min:1|distinct',
-        ]);
-
-        DB::transaction(function () use ($courseId, $data) {
-            $course = Course::lockForUpdate()->findOrFail($courseId);
-            $items = isset($data['unit_id'])
-                ? $course->units()->lockForUpdate()->findOrFail($data['unit_id'])->lessons()
-                : $course->units();
-
-            // Compare the displayed order under lock so a stale tab cannot overwrite another edit.
-            $current = $items->lockForUpdate()->pluck('order_index', 'id');
-            abort_if($current->keys()->implode(',') !== $data['previous_order'], 409);
-
-            $ids = array_map('intval', array_values($data['ids']));
-            abort_if(count($ids) !== $current->count() || array_diff($current->keys()->all(), $ids), 422);
-
-            // Update only changed positions in one statement, scoped to the same parent.
-            $changes = [];
-            foreach ($ids as $index => $id) {
-                if ((int) $current[$id] !== $index + 1) {
-                    $changes[$id] = sprintf('WHEN %d THEN %d', $id, $index + 1);
-                }
-            }
-
-            if ($changes) {
-                $items->reorder()->whereIntegerInRaw('id', array_keys($changes))->update([
-                    'order_index' => DB::raw('CASE id '.implode(' ', $changes).' END'),
-                ]);
-            }
-        }, 3);
+        app(CourseService::class)->reorderContent($courseId, $request->validate(CourseService::REORDER_RULES));
 
         return response()->noContent();
     }

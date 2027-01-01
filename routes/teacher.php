@@ -49,7 +49,8 @@ Route::group([
         Route::resource('courses', CourseController::class, ['as' => 'teacher']);
 
         // ── Units (under a course) ────────────────────────────────────
-        Route::post('courses/{courseId}/units',                          [UnitController::class, 'store'])->name('teacher.courses.units.store');
+        Route::put('courses/{courseId}/content-order',                   [UnitController::class, 'reorder'])->name('teacher.courses.content.reorder');
+        Route::post('courses/{courseId}/units',                        [UnitController::class, 'store'])->name('teacher.courses.units.store');
         Route::put('courses/{courseId}/units/{unitId}',                  [UnitController::class, 'update'])->name('teacher.courses.units.update');
         Route::delete('courses/{courseId}/units/{unitId}',               [UnitController::class, 'destroy'])->name('teacher.courses.units.destroy');
 

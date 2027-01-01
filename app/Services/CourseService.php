@@ -73,6 +73,50 @@ class CourseService
         return $query->findOrFail($id);
     }
 
+    public const REORDER_RULES = [
+        'unit_id'        => 'sometimes|required|integer|min:1',
+        'previous_order' => 'required|string',
+        'ids'            => 'required|array|min:2|max:65535',
+        'ids.*'          => 'required|integer|min:1|distinct',
+    ];
+
+    /**
+     * Save a new order for the course's units, or for one unit's lessons when unit_id is given.
+     * Pass $teacherId to restrict the change to that teacher's own course.
+     */
+    public function reorderContent(int $courseId, array $data, ?int $teacherId = null): void
+    {
+        DB::transaction(function () use ($courseId, $data, $teacherId) {
+            $course = Course::lockForUpdate()->findOrFail($courseId);
+            abort_if($teacherId !== null && (int) $course->teacher_id !== $teacherId, 403);
+
+            $items = isset($data['unit_id'])
+                ? $course->units()->lockForUpdate()->findOrFail($data['unit_id'])->lessons()
+                : $course->units();
+
+            // Compare the displayed order under lock so a stale tab cannot overwrite another edit.
+            $current = $items->lockForUpdate()->pluck('order_index', 'id');
+            abort_if($current->keys()->implode(',') !== $data['previous_order'], 409);
+
+            $ids = array_map('intval', array_values($data['ids']));
+            abort_if(count($ids) !== $current->count() || array_diff($current->keys()->all(), $ids), 422);
+
+            // Update only changed positions in one statement, scoped to the same parent.
+            $changes = [];
+            foreach ($ids as $index => $id) {
+                if ((int) $current[$id] !== $index + 1) {
+                    $changes[$id] = sprintf('WHEN %d THEN %d', $id, $index + 1);
+                }
+            }
+
+            if ($changes) {
+                $items->reorder()->whereIntegerInRaw('id', array_keys($changes))->update([
+                    'order_index' => DB::raw('CASE id '.implode(' ', $changes).' END'),
+                ]);
+            }
+        }, 3);
+    }
+
     public function create(array $data, $thumbnail = null, array $classIds = []): Course
     {
         if ($thumbnail) {

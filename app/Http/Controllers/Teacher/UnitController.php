@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Teacher;
 use App\Http\Controllers\Controller;
 use App\Models\{Course, Lesson, Material, Unit};
 use App\Services\ContentNotificationService;
+use App\Services\CourseService;
 use Illuminate\Http\Request;
 
 class UnitController extends Controller
@@ -12,6 +13,13 @@ class UnitController extends Controller
     private function teacher()
     {
         return auth()->guard('teacher')->user();
+    }
+
+    public function reorder(Request $request, CourseService $courses, int $courseId)
+    {
+        $courses->reorderContent($courseId, $request->validate(CourseService::REORDER_RULES), $this->teacher()->id);
+
+        return response()->noContent();
     }
 
     public function store(Request $request, int $courseId)

@@ -156,6 +156,71 @@ class CourseContentOrderTest extends TestCase
         $this->assertSame([9, 10], $this->course->units()->pluck('order_index')->all());
     }
 
+    public function test_teacher_reorders_own_course_and_the_order_is_shared_everywhere(): void
+    {
+        $first = $this->course->units()->create(['title_ar' => 'First unit', 'order_index' => 1]);
+        $second = $this->course->units()->create(['title_ar' => 'Second unit', 'order_index' => 2]);
+        $a = $second->lessons()->create(['title_ar' => 'Lesson A', 'order_index' => 1]);
+        $b = $second->lessons()->create(['title_ar' => 'Lesson B', 'order_index' => 2]);
+        $teacherUrl = route('teacher.courses.content.reorder', $this->course->id);
+        $page = route('teacher.courses.show', $this->course->id);
+
+        $this->actingAs($this->course->teacher, 'teacher');
+        $this->get($page)->assertOk()->assertSee('course-order.js')->assertSee($teacherUrl)
+            ->assertSee('unit-handle')->assertSee('lesson-handle');
+        $this->putJson($teacherUrl, [
+            'previous_order' => "$first->id,$second->id", 'ids' => [$second->id, $first->id],
+        ])->assertNoContent();
+        $this->putJson($teacherUrl, [
+            'unit_id' => $second->id, 'previous_order' => "$a->id,$b->id", 'ids' => [$b->id, $a->id],
+        ])->assertNoContent();
+        // A stale tab cannot overwrite the saved order.
+        $this->putJson($teacherUrl, [
+            'unit_id' => $second->id, 'previous_order' => "$a->id,$b->id", 'ids' => [$b->id, $a->id],
+        ])->assertStatus(409);
+
+        $titles = ['Second unit', 'Lesson B', 'Lesson A', 'First unit'];
+        $this->get($page)->assertOk()->assertSeeTextInOrder($titles);
+        $this->get(route('courses.show', $this->course->id))->assertOk()->assertSeeTextInOrder($titles);
+        $this->actingAs(Admin::firstOrFail(), 'admin');
+        $this->get(route('admin.courses.show', $this->course->id))->assertOk()->assertSeeTextInOrder($titles);
+        Sanctum::actingAs(Student::create(['name' => 'Student', 'password' => 'password']));
+        $this->getJson('/api/v1/student/courses/'.$this->course->id)->assertOk()
+            ->assertJsonPath('data.units.0.id', $second->id)
+            ->assertJsonPath('data.units.0.lessons.0.id', $b->id)
+            ->assertJsonPath('data.units.1.id', $first->id);
+    }
+
+    public function test_teacher_cannot_reorder_another_teachers_course(): void
+    {
+        $a = $this->course->units()->create(['title_ar' => 'A']);
+        $b = $this->course->units()->create(['title_ar' => 'B']);
+        $x = $a->lessons()->create(['title_ar' => 'X']);
+        $y = $a->lessons()->create(['title_ar' => 'Y']);
+        $teacherUrl = route('teacher.courses.content.reorder', $this->course->id);
+        $payloads = [
+            ['previous_order' => "$a->id,$b->id", 'ids' => [$b->id, $a->id]],
+            ['unit_id' => $a->id, 'previous_order' => "$x->id,$y->id", 'ids' => [$y->id, $x->id]],
+        ];
+
+        foreach ($payloads as $payload) {
+            // The teacher guard sends guests to its login page.
+            $this->putJson($teacherUrl, $payload)->assertRedirect();
+        }
+        $this->actingAs(Teacher::create(['name' => 'Other', 'password' => 'password']), 'teacher');
+        foreach ($payloads as $payload) {
+            $this->putJson($teacherUrl, $payload)->assertForbidden();
+        }
+        $this->assertSame([0, 0], $this->course->units()->pluck('order_index')->all());
+        $this->assertSame([0, 0], $a->lessons()->pluck('order_index')->all());
+
+        // Without anything to reorder the page loads no ordering assets.
+        $this->actingAs($this->course->teacher, 'teacher');
+        $b->delete();
+        $y->delete();
+        $this->get(route('teacher.courses.show', $this->course->id))->assertOk()->assertDontSee('course-order.js');
+    }
+
     public function test_reordering_requires_admin_content_edit_permission(): void
     {
         $a = $this->course->units()->create(['title_ar' => 'A']);

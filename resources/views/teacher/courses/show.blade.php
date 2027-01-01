@@ -35,7 +35,11 @@
     </div>
 @endif
 
-@php $hasErrors = $errors->any(); @endphp
+@php
+    $hasErrors = $errors->any();
+    $multipleUnits = $course->units->count() > 1;
+    $canReorder = $multipleUnits || $course->units->contains(fn ($unit) => $unit->lessons->count() > 1);
+@endphp
 
 {{-- Tabs --}}
 <ul class="nav nav-tabs mb-3" id="courseTabs">
@@ -48,13 +52,38 @@
 
     {{-- ── TAB: Content ────────────────────────────────────────────── --}}
     <div class="tab-pane fade {{ $hasErrors ? '' : 'show active' }}" id="tab-content">
+        @if($canReorder)
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <small class="text-muted">
+                    <i class="bi bi-grip-vertical" aria-hidden="true"></i> {{ __('messages.order_hint') }}
+                </small>
+                @if($multipleUnits)
+                    <button type="button" class="btn-outline-sm" id="toggle-unit-details"
+                            aria-controls="course-units" aria-expanded="true">
+                        <span><i class="bi bi-chevron-contract"></i> {{ __('messages.collapse_units') }}</span>
+                        <span hidden><i class="bi bi-chevron-expand"></i> {{ __('messages.expand_units') }}</span>
+                    </button>
+                @endif
+            </div>
+            <div id="content-order-status" role="status" aria-live="polite" hidden
+                 data-saving="{{ __('messages.order_saving') }}" data-saved="{{ __('messages.order_saved') }}"
+                 data-error="{{ __('messages.order_failed') }}" data-conflict="{{ __('messages.order_conflict') }}"></div>
+        @endif
+        <div id="course-units" @if($canReorder) data-save-url="{{ route('teacher.courses.content.reorder', $course->id) }}" @endif>
         @forelse($course->units as $unit)
-        <div class="panel-card mb-3">
+        <div class="panel-card mb-3 course-unit" data-id="{{ $unit->id }}">
             <div class="panel-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="bi bi-collection" style="color:var(--primary)"></i>
-                    <strong>{{ __('messages.unit_label') }} {{ $loop->iteration }}: {{ $unit->title_en ?: $unit->title_ar }}</strong>
-                    <span class="pill pill-neutral">{{ $unit->lessons->count() }} {{ __('messages.lessons_suffix') }}</span>
+                <div class="d-flex align-items-center gap-2" style="flex:1;min-width:0">
+                    @if($multipleUnits)
+                        <button class="order-handle unit-handle" type="button"
+                                aria-label="{{ __('messages.move_unit', ['title' => $unit->title]) }}"
+                                aria-keyshortcuts="ArrowUp ArrowDown" title="{{ __('messages.order_handle') }}">
+                            <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+                        </button>
+                    @endif
+                    <i class="bi bi-collection d-none d-sm-inline" style="color:var(--primary)"></i>
+                    <strong>{{ __('messages.unit_label') }} <span data-position>{{ $loop->iteration }}</span>: {{ $unit->title_en ?: $unit->title_ar }}</strong>
+                    <span class="pill pill-neutral text-nowrap">{{ $unit->lessons->count() }} {{ __('messages.lessons_suffix') }}</span>
                 </div>
                 <form action="{{ route('teacher.courses.units.destroy', [$course->id, $unit->id]) }}" method="POST"
                       onsubmit="return confirm('{{ __('messages.t_delete_unit_confirm') }}')">
@@ -67,9 +96,18 @@
             <div class="panel-card-body">
 
                 {{-- Lessons list --}}
+                <div class="course-lessons" data-unit-id="{{ $unit->id }}">
                 @forelse($unit->lessons as $lesson)
-                <div class="mb-2">
-                    <div class="d-flex align-items-center gap-2 p-2" style="background:var(--bg-soft);border-radius:8px">
+                <div class="mb-2 course-lesson" data-id="{{ $lesson->id }}">
+                    <div class="d-flex align-items-center gap-2 p-2" style="background:var(--bg-soft, #f8fafc);border-radius:8px">
+                        @if($loop->count > 1)
+                            <button class="order-handle lesson-handle" type="button"
+                                    aria-label="{{ __('messages.move_lesson', ['title' => $lesson->title]) }}"
+                                    aria-keyshortcuts="ArrowUp ArrowDown" title="{{ __('messages.order_handle') }}">
+                                <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+                            </button>
+                        @endif
+                        <small class="text-muted" data-position>{{ $loop->iteration }}</small>
                         @if($lesson->lesson_type === 'pdf')
                             <i class="bi bi-file-earmark-pdf-fill" style="color:#dc2626;flex-shrink:0"></i>
                         @else
@@ -196,6 +234,7 @@
                 @empty
                 <p style="color:var(--muted);font-size:.83rem">{{ __('messages.no_lessons_yet') }}</p>
                 @endforelse
+                </div>
 
                 {{-- Add lesson --}}
                 <button class="btn-outline-sm mt-2" type="button"
@@ -273,6 +312,7 @@
             </div>
         </div>
         @endforelse
+        </div>
     </div>
 
     {{-- ── TAB: Overview ───────────────────────────────────────────── --}}
@@ -382,6 +422,15 @@
 
 </div>
 
+@if($canReorder)
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('assets/admin/css/course-order.css') }}">
+    @endpush
+    @push('scripts')
+        <script src="{{ asset('assets/admin/js/vendor/sortablejs/Sortable.min.js') }}"></script>
+        <script src="{{ asset('assets/admin/js/course-order.js') }}"></script>
+    @endpush
+@endif
 @push('scripts')
 <script>
 function toggleLessonType(unitId) {
